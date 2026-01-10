@@ -317,6 +317,8 @@ router.post('/api/comments', async (req, res) => {
 
         // [Fixed] Post as user using runAs: 'USER'
         // Requires "permissions": { "reddit": { "asUser": ["SUBMIT_COMMENT"] } } in devvit.json
+        // Note: RunAs.USER allows the app to perform actions on behalf of the logged-in user
+        // provided they have authorized the app (which they do by interacting with it).
         const result = await context.reddit.submitComment({
             id: targetId,
             text: text,
