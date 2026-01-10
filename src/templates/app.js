@@ -33,8 +33,6 @@ addPaymentHandler({
                 const match = sku.match(/tip_(\d+)_gold/);
                 const amount = match ? parseInt(match[1]) : 0;
                 
-                console.log(`[Payment] Processing Tip: ${amount} Gold from ${ctx.userId}`);
-
                 console.log(\`[Payment] Processing Tip: \${amount} Gold from \${ctx.userId}\`);
 
                 if (amount > 0 && ctx.userId && ctx.postId) {
