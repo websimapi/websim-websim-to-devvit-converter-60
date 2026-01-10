@@ -2,6 +2,8 @@ import { socketUtils } from './socket/utils.js';
 import { socketRealtime } from './socket/realtime.js';
 import { socketDatabase } from './socket/database.js';
 
+export { socketUtils, socketRealtime, socketDatabase };
+
 export const websimSocketPolyfill = `
 // [WebSim] Realtime & DB Polyfill for Devvit
 (function() {
