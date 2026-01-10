@@ -25,15 +25,38 @@ import {
     websimPackageJs,
     protobufInquireStub
 } from './templates/polyfills.js';
+import { AssetAnalyzer } from './processors.js';
 
 export async function generateDevvitZip(meta, assets, includeReadme, launchMode) {
     const zip = new JSZip();
     const project = meta.project;
     const slug = project.slug || 'reddit-game';
     const title = project.title || 'Reddit Game';
+    
+    // Process Assets (Analyze & Rewrite)
+    const analyzer = new AssetAnalyzer();
+    const processedAssets = new Map();
+
+    for (const [path, content] of Object.entries(assets)) {
+        const lower = path.toLowerCase();
+        if (lower.endsWith('.html')) {
+            const { html, extractedScripts } = analyzer.processHTML(content, path);
+            processedAssets.set(path, html);
+            if (extractedScripts) {
+                extractedScripts.forEach(s => processedAssets.set(s.filename, s.content));
+            }
+        } else if (lower.endsWith('.css')) {
+            processedAssets.set(path, analyzer.processCSS(content, path));
+        } else if (/\.(js|jsx|ts|tsx|mjs)$/i.test(lower)) {
+            processedAssets.set(path, analyzer.processJS(content, path));
+        } else {
+            processedAssets.set(path, content);
+        }
+    }
 
     // 1. Root Config
-    zip.file('package.json', generatePackageJson(slug));
+    // Pass detected dependencies to package.json
+    zip.file('package.json', generatePackageJson(slug, analyzer.dependencies));
     
     const entrypoints = launchMode === 'expanded' ? {
         "default": { "entry": "launcher.html", "height": "tall", "inline": true },
@@ -61,14 +84,12 @@ export async function generateDevvitZip(meta, assets, includeReadme, launchMode)
     const server = src.folder('server');
 
     // 3a. Client Assets
-    const assetKeys = Object.keys(assets);
-    // Simple heuristic for feature detection
-    const hasReact = assetKeys.some(k => (k.endsWith('.jsx') || k.endsWith('.tsx') || (typeof assets[k] === 'string' && assets[k].includes('react'))));
-    const hasRemotion = assetKeys.some(k => typeof assets[k] === 'string' && (assets[k].includes('@remotion') || assets[k].includes('remotion')));
+    const hasReact = !!(analyzer.dependencies['react'] || analyzer.globalShims.has('react'));
+    const hasRemotion = !!(analyzer.dependencies['remotion'] || analyzer.dependencies['@remotion/player']);
 
     client.file('vite.config.ts', generateClientViteConfig({ hasReact, hasRemotion }));
 
-    for (const [path, content] of Object.entries(assets)) {
+    for (const [path, content] of processedAssets.entries()) {
         client.file(path, content);
     }
 

@@ -44,6 +44,12 @@ export function normalizeImport(source, dependencies) {
         dependencies['pixi.js'] = '^7.0.0';
         return 'pixi.js';
     }
+
+    // 3.1 Marked (Markdown)
+    if (source === 'marked' || source.includes('/marked')) {
+        dependencies['marked'] = '^12.0.0';
+        return 'marked';
+    }
     
     // 3.5 React CDN Runtime Fix
     if (source.includes('react')) {
