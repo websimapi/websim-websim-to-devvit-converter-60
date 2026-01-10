@@ -1,0 +1,7 @@
+addPaymentHandler({
+    fulfillOrder: async (order, ctx) => {
+        if (order.status === 'PAID') {
+            // ...
+        }
+    }
+});
